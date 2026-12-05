@@ -1,0 +1,332 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>House Drills | DAV Gyanodaya</title>
+
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  background: #0b1020;
+  color: #fff;
+  min-height: 100vh;
+}
+
+header {
+  text-align: center;
+  padding: 35px 15px 25px;
+  background: linear-gradient(135deg, #172554, #4c1d95, #111827);
+}
+
+header h1 {
+  font-size: clamp(26px, 5vw, 42px);
+  margin-bottom: 10px;
+}
+
+header p {
+  color: #dbeafe;
+  font-size: 14px;
+}
+
+.counter {
+  margin-top: 18px;
+  font-size: 14px;
+  color: #cbd5e1;
+}
+
+main {
+  max-width: 1400px;
+  margin: auto;
+  padding: 22px 15px;
+}
+
+.toolbar {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 22px;
+  flex-wrap: wrap;
+}
+
+input {
+  flex: 1;
+  min-width: 180px;
+  padding: 13px 15px;
+  border: 1px solid #334155;
+  border-radius: 10px;
+  background: #151e32;
+  color: white;
+  font-size: 15px;
+  outline: none;
+}
+
+button {
+  border: none;
+  border-radius: 10px;
+  padding: 12px 17px;
+  background: #6366f1;
+  color: white;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+button:hover {
+  background: #4f46e5;
+}
+
+#status {
+  text-align: center;
+  color: #cbd5e1;
+  padding: 25px 10px;
+}
+
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.photo {
+  overflow: hidden;
+  border-radius: 12px;
+  background: #151e32;
+  border: 1px solid #26334c;
+  cursor: pointer;
+  transition: transform .2s;
+}
+
+.photo:hover {
+  transform: translateY(-4px);
+}
+
+.photo img {
+  width: 100%;
+  height: 230px;
+  object-fit: cover;
+  display: block;
+  background: #1e293b;
+}
+
+.photo p {
+  padding: 11px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  color: #e2e8f0;
+}
+
+footer {
+  text-align: center;
+  padding: 25px 12px;
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.viewer {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(0,0,0,.95);
+  align-items: center;
+  justify-content: center;
+  padding: 55px 12px 75px;
+}
+
+.viewer img {
+  max-width: 100%;
+  max-height: 78vh;
+  object-fit: contain;
+}
+
+.close {
+  position: absolute;
+  top: 15px;
+  right: 18px;
+  font-size: 28px;
+  background: #26334c;
+}
+
+.download {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  text-decoration: none;
+  color: white;
+  background: #6366f1;
+  padding: 12px 18px;
+  border-radius: 9px;
+}
+
+@media (max-width: 600px) {
+  main { padding: 15px 10px; }
+  .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .photo img { height: 165px; }
+  .photo p { font-size: 11px; }
+  .toolbar button { padding: 12px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>🏆 HOUSE DRILLS</h1>
+  <p>DAV Gyanodaya Vidya Mandir, Narsinghgarh</p>
+  <div class="counter">📸 Total Photos: <strong id="total">0</strong></div>
+</header>
+
+<main>
+  <div class="toolbar">
+    <input type="search" id="search" placeholder="🔍 Search photos..." aria-label="Search photos">
+    <button onclick="loadPhotos()">↻ Refresh</button>
+  </div>
+
+  <div id="status">Loading photos...</div>
+  <div class="gallery" id="gallery"></div>
+</main>
+
+<footer>
+  © DAV Gyanodaya Vidya Mandir, Narsinghgarh
+  <br><br>
+  House Drills Gallery
+</footer>
+
+<div class="viewer" id="viewer" onclick="closeViewer(event)">
+  <button class="close" onclick="closeViewer()">✕</button>
+  <img id="fullImage" src="" alt="Full-size house drill photo">
+  <a id="download" class="download" href="#" download onclick="event.stopPropagation()">⬇ Download Photo</a>
+</div>
+
+<script>
+const OWNER = "amans2423";
+const REPO = "House_drills";
+const BRANCH = "main";
+const FOLDER = "HOUSE DRILLS/";
+
+let photos = [];
+
+async function loadPhotos() {
+  const status = document.getElementById("status");
+  const gallery = document.getElementById("gallery");
+
+  status.textContent = "Loading photos...";
+  gallery.innerHTML = "";
+
+  try {
+    const api =
+      `https://api.github.com/repos/${OWNER}/${REPO}/git/trees/${BRANCH}?recursive=1`;
+
+    const response = await fetch(api);
+
+    if (!response.ok) {
+      throw new Error(
+        response.status === 404
+          ? "Repository, branch, or folder not found. Check the names."
+          : "Unable to load photos. Please try again."
+      );
+    }
+
+    const data = await response.json();
+
+    if (data.truncated) {
+      throw new Error("Repository has too many files for this gallery to load completely.");
+    }
+
+    photos = (data.tree || [])
+      .filter(file =>
+        file.type === "blob" &&
+        file.path.startsWith(FOLDER) &&
+        /\.(jpe?g|png|webp|gif|bmp|avif)$/i.test(file.path)
+      )
+      .map(file => ({
+        name: file.path.split("/").pop(),
+        path: file.path,
+        url: `https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/${file.path.split("/").map(encodeURIComponent).join("/")}`
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+
+    document.getElementById("total").textContent = photos.length;
+    renderPhotos();
+
+  } catch (error) {
+    status.textContent = error.message;
+  }
+}
+
+function renderPhotos() {
+  const gallery = document.getElementById("gallery");
+  const status = document.getElementById("status");
+  const query = document.getElementById("search").value.toLowerCase().trim();
+
+  const filtered = photos.filter(photo =>
+    photo.name.toLowerCase().includes(query)
+  );
+
+  gallery.innerHTML = "";
+
+  if (!filtered.length) {
+    status.textContent = photos.length
+      ? "No matching photos found."
+      : "No photos found in the HOUSE DRILLS folder.";
+    return;
+  }
+
+  status.textContent = `Showing ${filtered.length} photo(s)`;
+
+  filtered.forEach(photo => {
+    const card = document.createElement("div");
+    card.className = "photo";
+
+    const img = document.createElement("img");
+    img.src = photo.url;
+    img.alt = photo.name;
+    img.loading = "lazy";
+
+    const caption = document.createElement("p");
+    caption.textContent = photo.name;
+
+    card.append(img, caption);
+    card.addEventListener("click", () => openViewer(photo));
+
+    gallery.appendChild(card);
+  });
+}
+
+function openViewer(photo) {
+  document.getElementById("viewer").style.display = "flex";
+  document.getElementById("fullImage").src = photo.url;
+
+  const download = document.getElementById("download");
+  download.href = photo.url;
+  download.download = photo.name;
+}
+
+function closeViewer(event) {
+  if (event && event.target.id !== "viewer") return;
+
+  document.getElementById("viewer").style.display = "none";
+  document.getElementById("fullImage").src = "";
+}
+
+document.getElementById("search").addEventListener("input", renderPhotos);
+
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") {
+    document.getElementById("viewer").style.display = "none";
+    document.getElementById("fullImage").src = "";
+  }
+});
+
+loadPhotos();
+</script>
+
+</body>
+</html>
